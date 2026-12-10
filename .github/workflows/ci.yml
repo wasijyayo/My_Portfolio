@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  pull_request: # PR を作った / 更新したときに動く
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: my-app # コマンドは my-app の中で実行
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # 手元と同じバージョン
+          cache: npm # 2回目以降のインストールを速くする
+          cache-dependency-path: my-app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
