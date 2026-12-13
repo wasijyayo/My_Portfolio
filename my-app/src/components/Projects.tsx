@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import type { NotionItem } from "../types/notion";
 import { useEffect, useState } from "react";
 import { ProjectCard } from "./ProjectCard";
 import type { Project } from "./ProjectCard";
@@ -10,15 +11,15 @@ export function Projects() {
   useEffect(() => {
     const fetchData = async () => {
       const res = await fetch("/api/events");
-      const data = await res.json();
-      const formatted = data.slice(0, 3).map((item: any) => ({
+      const data: NotionItem[] = await res.json();
+      const formatted = data.slice(0, 3).map((item) => ({
         id: item.id,
         title: item.properties.タイトル.title[0]?.plain_text,
         description: item.properties.プロジェクトについて.rich_text[0]?.plain_text,
-        tags: item.properties.タグ.multi_select.map((tag: any) => tag.name),
-        image: item.properties["ファイル&メディア"].url,
-        github: item.properties.github.url,
-        report: item.properties.記事.url,
+        tags: item.properties.タグ.multi_select.map((tag) => tag.name),
+        image: item.properties["ファイル&メディア"].url ?? "",
+        github: item.properties.github.url ?? undefined,
+        report: item.properties.記事.url ?? undefined,
       }));
       setProjects(formatted);
     };
