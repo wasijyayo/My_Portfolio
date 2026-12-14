@@ -19,3 +19,47 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  preview:
+    needs: check # check が成功したときだけ動く
+    # フォークからの PR では Secrets が使えないので、このリポジトリのブランチからの PR だけ動かす
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # コードを読む
+      pull-requests: write # PR にコメントを書く
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    # working-directory は指定しない：Vercel の Root Directory が my-app なので、
+    # Vercel CLI はリポジトリの一番上で実行する
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global vercel@latest
+
+      # Vercel のプロジェクト設定と Preview 用の環境変数を取ってくる
+      - run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+
+      # Actions のマシンでビルドする（結果は .vercel/output に出る）
+      - run: vercel build --token="$VERCEL_TOKEN"
+
+      # ビルド済みのものを Vercel に送る。出力された URL を次のステップに渡す
+      - id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # PR にプレビュー URL をコメントする（2回目以降は同じコメントを書き換える）
+      - run: |
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none \
+            --body "🔍 プレビュー: $PREVIEW_URL (コミット $SHA)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
