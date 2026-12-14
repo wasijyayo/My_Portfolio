@@ -10,8 +10,8 @@ jobs:
       run:
         working-directory: my-app # コマンドは my-app の中で実行
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24 # 手元と同じバージョン
           cache: npm # 2回目以降のインストールを速くする
@@ -35,8 +35,8 @@ jobs:
     # working-directory は指定しない：Vercel の Root Directory が my-app なので、
     # Vercel CLI はリポジトリの一番上で実行する
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: npm install --global vercel@latest
